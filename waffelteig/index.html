@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Waffelteig-Rezept (5 kg) – Förderverein Himmelsleiter Hetzenholz</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Unser Waffelteig-Rezept für 5 kg Teig – für alle, die für unseren Stand Teig spenden.">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /* Eigenständige Seite: nur über Link oder QR-Code erreichbar, nicht im Menü der Hauptseite. */
+  body { background: var(--sand-hell); }
+  .rezept { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .rezept-kopf { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+  .rezept-kopf img { width: 7.5rem; height: auto; }
+  .ober { margin: 0; font-size: .95rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--grau); }
+  .rezept h1 { margin: .1rem 0 0; font-size: clamp(2.2rem, 7vw, 3rem); line-height: 1.05; color: var(--marine); }
+  .menge { margin: .25rem 0 0; font-size: 1.2rem; color: var(--marine); }
+  .schritte { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); margin: 1.5rem 0; }
+  .schritt { padding: 1.25rem; border-radius: var(--rund); background: var(--weiss); border: 1px solid var(--sand); }
+  .schritt h2 { display: flex; align-items: center; gap: .6rem; margin: 0 0 .75rem; font-size: 1.35rem; color: var(--marine); }
+  .nr { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--marine); color: var(--stern); font-size: 1.1rem; }
+  .zutaten { width: 100%; border-collapse: collapse; font-size: 1.15rem; }
+  .zutaten td { padding: .45rem 0; border-bottom: 1px solid var(--sand-hell); vertical-align: top; }
+  .zutaten td:first-child { width: 42%; padding-right: .75rem; font-weight: 700; color: var(--marine); white-space: nowrap; }
+  .zutaten label { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+  .zutaten input { width: 1.15rem; height: 1.15rem; accent-color: var(--marine); flex: none; }
+  .zutaten input:checked + span { text-decoration: line-through; color: var(--grau); }
+  .anleitung { margin: .9rem 0 0; font-style: italic; color: var(--marine); }
+  .hinweis { margin: 0 0 1.5rem; padding: 1rem 1.25rem; border-radius: var(--rund); background: var(--stern); color: var(--marine); }
+  .hinweis strong { display: block; font-size: 1.15rem; margin-bottom: .25rem; }
+  .hinweis p { margin: 0; }
+  .danke { padding: 1.5rem 1.25rem; border-radius: var(--rund); background: var(--marine); color: var(--weiss); text-align: center; }
+  .danke h2 { margin: 0 0 .4rem; color: var(--stern); font-size: 1.6rem; }
+  .danke p { margin: .3rem 0; }
+  .danke a { color: var(--stern); }
+  .knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin: 1.5rem 0 0; }
+  .knopf-pdf { display: inline-flex; align-items: center; gap: .5rem; padding: .75rem 1.25rem; border-radius: 999px; background: var(--marine); color: var(--weiss); font-weight: 700; text-decoration: none; }
+  .knopf-pdf:hover, .knopf-pdf:focus-visible { background: var(--marine-tief); }
+  .klein { margin-top: 2rem; text-align: center; font-size: .95rem; color: var(--grau); }
+  .klein a { color: var(--grau); }
+  @media print {
+    body { background: #fff; }
+    .knoepfe, .klein { display: none; }
+    .zutaten input { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="rezept">
+  <div class="rezept-kopf">
+    <img src="../img/logo.png" alt="Förderverein Himmelsleiter Hetzenholz e.V.">
+    <div>
+      <p class="ober">Unser beliebtes Rezept</p>
+      <h1>Waffelteig</h1>
+      <p class="menge">Rezept für 5 kg Teig</p>
+    </div>
+  </div>
+
+  <div class="schritte">
+    <section class="schritt">
+      <h2><span class="nr">1</span> Aufschlagen</h2>
+      <table class="zutaten">
+        <tr><td>750 g</td><td><label><input type="checkbox"><span>Butter</span></label></td></tr>
+        <tr><td>510 g</td><td><label><input type="checkbox"><span>Zucker</span></label></td></tr>
+        <tr><td>6 Pck.</td><td><label><input type="checkbox"><span>Vanillezucker</span></label></td></tr>
+        <tr><td>12</td><td><label><input type="checkbox"><span>Eier</span></label></td></tr>
+      </table>
+      <p class="anleitung">Alles zusammen aufschlagen.</p>
+    </section>
+    <section class="schritt">
+      <h2><span class="nr">2</span> Verrühren</h2>
+      <table class="zutaten">
+        <tr><td>900 g</td><td><label><input type="checkbox"><span>Naturjoghurt</span></label></td></tr>
+        <tr><td>600 ml</td><td><label><input type="checkbox"><span>Milch</span></label></td></tr>
+        <tr><td>1.500 g</td><td><label><input type="checkbox"><span>Mehl</span></label></td></tr>
+        <tr><td>3 gestr. TL</td><td><label><input type="checkbox"><span>Backpulver</span></label></td></tr>
+        <tr><td>1 TL</td><td><label><input type="checkbox"><span>Salz (ca. 5 g)</span></label></td></tr>
+      </table>
+      <p class="anleitung">Dazugeben und alles verrühren.</p>
+    </section>
+  </div>
+
+  <div class="hinweis" role="note">
+    <strong>Wichtig: Hygiene und Kühlkette unbedingt einhalten!</strong>
+    <p>Saubere Hände und Geräte, frische Zutaten. Den Teig sofort nach dem Anrühren kühlen und bis zur Abgabe durchgehend gekühlt lagern.</p>
+  </div>
+
+  <section class="danke">
+    <h2>Danke für Deine Teigspende!</h2>
+    <p>Jede Waffel hilft, Anschaffungen und Aktivitäten für unsere Kita-Kinder zu finanzieren.</p>
+    <p>Fragen zum Rezept oder zur Spende? Melde Dich gern: <a href="mailto:vorstand@foerderverein-himmelsleiter.de">vorstand@foerderverein-himmelsleiter.de</a></p>
+  </section>
+
+  <div class="knoepfe">
+    <a class="knopf-pdf" href="Waffelteig_Rezept_5kg.pdf" download>Rezept als PDF herunterladen</a>
+  </div>
+
+  <p class="klein">Gemeinsam bringen wir Kinderaugen zum Leuchten. · Förderverein Himmelsleiter Hetzenholz e.V.<br>
+    <a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></p>
+</main>
+</body>
+</html>
