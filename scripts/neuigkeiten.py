@@ -46,7 +46,9 @@ FELDER = ("Title,WebseiteTitel,Projektstatus,Veroeffentlichung,Webseite,Webseite
 # Vorausgefüllter Link des Forms-Formulars "Eure Meinung zählt". In Forms bei der Frage
 # "Projekt" den Text PROJEKT eintragen, den vorausgefüllten Link erzeugen und hier einsetzen.
 # Leer = die Seite /meinung zeigt "Gerade läuft keine Umfrage".
-FORMS_VORLAGE = os.environ.get("FORMS_VORLAGE", "")
+FORMS_VORLAGE = os.environ.get("FORMS_VORLAGE") or (
+    "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=CBlcSq2NXk-D36NnxmcDqjjvXQ2fmlNEv_NHnY39w1BURjU3NE5LWElVMjdBMkQ0SFlZTlNYVlFXQS4u"
+    "&ra9b10422b98a4845971df7a1137d8a13=PROJEKT")
 PLATZHALTER = "PROJEKT"
 RUECKMELDUNG_TAGE = 28
 
