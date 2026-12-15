@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eure Meinung zählt – Förderverein Himmelsleiter Hetzenholz</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Wie hat es Dir gefallen? Gib uns in einer Minute Rückmeldung zu unserer Veranstaltung.">
+<meta property="og:title" content="Eure Meinung zählt!">
+<meta property="og:description" content="Wie hat es Dir gefallen? Eine Minute, anonym – und Du hilfst uns, das nächste Mal noch besser zu werden.">
+<meta property="og:image" content="https://www.foerderverein-himmelsleiter.de/img/vorschau.png">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /* Eigenständige Seite für QR-Code und WhatsApp-Link. Die Knöpfe füllt die Automatik aus SharePoint. */
+  body { background: var(--sand-hell); }
+  .meinung { max-width: 34rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .kopf { text-align: center; }
+  .kopf img { width: 7rem; height: auto; }
+  .kopf h1 { margin: .5rem 0 .25rem; font-size: clamp(2.1rem, 8vw, 2.8rem); line-height: 1.05; color: var(--marine); }
+  .kopf p { margin: .4rem 0 0; font-size: 1.15rem; color: var(--marine); }
+  .liste { display: grid; gap: .85rem; margin: 1.75rem 0; }
+  .umfrage { display: block; padding: 1.1rem 3rem 1.1rem 1.25rem; border-radius: var(--rund); background: var(--marine);
+             color: var(--weiss); text-decoration: none; position: relative; box-shadow: 0 2px 6px rgba(1,43,85,.15); }
+  .umfrage::after { content: "›"; position: absolute; right: 1.1rem; top: 50%; transform: translateY(-52%);
+                    font-size: 2.2rem; line-height: 1; color: var(--stern); }
+  .umfrage b { display: block; font-size: 1.3rem; }
+  .umfrage span { display: block; margin-top: .15rem; color: var(--stern); }
+  .umfrage:hover, .umfrage:focus-visible { background: var(--marine-tief); }
+  .keine, .beendet { padding: 1.1rem 1.25rem; border-radius: var(--rund); background: var(--weiss);
+                     border: 1px solid var(--sand); text-align: center; color: var(--marine); }
+  .beendet { background: var(--stern); }
+  .weiter { text-align: center; color: var(--grau); }
+  .klein { margin-top: 2rem; text-align: center; font-size: .9rem; color: var(--grau); }
+  .klein a { color: var(--grau); }
+</style>
+</head>
+<body>
+<main class="meinung">
+  <div class="kopf">
+    <img src="../img/logo.png" alt="Förderverein Himmelsleiter Hetzenholz e.V.">
+    <h1>Eure Meinung zählt!</h1>
+    <p>Wie hat es Dir gefallen? Eine Minute, anonym – und Du hilfst uns, das nächste Mal noch besser zu werden.</p>
+  </div>
+
+  <p class="beendet" id="beendet" hidden>Diese Umfrage ist bereits beendet. Danke für Dein Interesse!</p>
+  <p class="weiter" id="weiter" hidden>Einen Moment, die Umfrage öffnet sich …</p>
+
+  <div class="liste" id="liste">
+    <!-- AUTO:MEINUNG START (wird automatisch aus SharePoint gefüllt, bitte nicht von Hand ändern) -->
+    <p class="keine">Gerade läuft keine Umfrage. Danke für Dein Interesse!</p>
+    <!-- AUTO:MEINUNG ENDE -->
+  </div>
+
+  <p class="klein">Die Umfrage läuft über Microsoft Forms. Bitte keine Namen von Kindern eintragen.<br>
+    Förderverein Himmelsleiter Hetzenholz e.V. · <a href="../">Startseite</a> · <a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html">Datenschutz</a></p>
+</main>
+<script>
+  // ?p=7 öffnet direkt die Umfrage zu Projekt 7; ist nur eine Umfrage offen, geht es sofort dorthin.
+  (function () {
+    var knoepfe = Array.prototype.slice.call(document.querySelectorAll("a.umfrage"));
+    var p = new URLSearchParams(location.search).get("p");
+    var ziel = null;
+    if (p) {
+      ziel = knoepfe.filter(function (a) { return a.getAttribute("data-id") === p; })[0] || null;
+      if (!ziel) document.getElementById("beendet").hidden = false;
+    } else if (knoepfe.length === 1) {
+      ziel = knoepfe[0];
+    }
+    if (ziel) {
+      document.getElementById("weiter").hidden = false;
+      location.replace(ziel.href);
+    }
+  })();
+</script>
+</body>
+</html>

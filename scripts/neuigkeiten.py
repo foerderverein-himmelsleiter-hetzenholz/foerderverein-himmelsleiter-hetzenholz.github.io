@@ -7,6 +7,9 @@ Quelle ist die Liste "Projektübersicht" auf der SharePoint-Website "Projekte":
                           und "anzeigen bis" ist nicht vorbei.
   - Unsere letzten Projekte: Projektstatus "Abgeschlossen" und Veröffentlichung "Öffentlich"
                           (die neuesten 5).
+  - Seite /meinung:       "Rückmeldung einholen" ist Ja, das Startdatum ist erreicht und
+                          "Rückmeldung möglich bis" (leer = Enddatum + 4 Wochen) ist nicht vorbei.
+                          Jedes Projekt bekommt einen Knopf zum vorausgefüllten Forms-Formular.
 
 Das Skript schreibt nur die markierten Bereiche in index.html neu und legt die Plakate
 in img/auto/ ab. Die Freigabe erfolgt in SharePoint; der GitHub-Ablauf veröffentlicht direkt.
@@ -38,10 +41,18 @@ MAX_NEUIGKEITEN = 6
 MAX_PROJEKTE = 5
 ARTEN = ("Ankündigung", "Helfer gesucht", "Zwischeninfo")
 FELDER = ("Title,WebseiteTitel,Projektstatus,Veroeffentlichung,Webseite,WebseiteFreigegeben,WebseiteBis,Webtext,Webtermine,"
-          "Webplakat,Enddatum,Projektergebnis,Kurzbeschreibung")
+          "Webplakat,Enddatum,Projektergebnis,Kurzbeschreibung,Startdatum,Rueckmeldung,RueckmeldungBis")
+
+# Vorausgefüllter Link des Forms-Formulars "Eure Meinung zählt". In Forms bei der Frage
+# "Projekt" den Text PROJEKT eintragen, den vorausgefüllten Link erzeugen und hier einsetzen.
+# Leer = die Seite /meinung zeigt "Gerade läuft keine Umfrage".
+FORMS_VORLAGE = os.environ.get("FORMS_VORLAGE", "")
+PLATZHALTER = "PROJEKT"
+RUECKMELDUNG_TAGE = 28
 
 WURZEL = Path(__file__).resolve().parent.parent
 SEITE = WURZEL / "index.html"
+MEINUNG = WURZEL / "meinung" / "index.html"
 BILDER = WURZEL / "img" / "auto"
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -280,10 +291,52 @@ def projekte_html(quelle, liste):
             f'\n{e4}<ul class="rueckblick">{"".join(karten)}\n{e4}</ul>\n')
 
 
+MONATE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+          "September", "Oktober", "November", "Dezember")
+
+
+def umfragen(eintraege, heute):
+    """Projekte, zu denen gerade Rückmeldungen gesammelt werden."""
+    offen = []
+    for e in eintraege:
+        if e.get("Rueckmeldung") is not True:
+            continue
+        start, ende = datum(e.get("Startdatum")), datum(e.get("Enddatum")) or datum(e.get("Startdatum"))
+        bis = datum(e.get("RueckmeldungBis")) or (ende + dt.timedelta(days=RUECKMELDUNG_TAGE) if ende else None)
+        if (start is None or start <= heute) and (bis is None or bis >= heute):
+            offen.append(e)
+    offen.sort(key=lambda e: (e.get("Startdatum") or "", e["ID"]), reverse=True)
+    return offen
+
+
+def forms_link(e):
+    teile = FORMS_VORLAGE.split(PLATZHALTER)
+    if len(teile) != 2:
+        return None
+    return teile[0] + urllib.parse.quote(e.get("Title") or "") + teile[1]
+
+
+def umfragen_html(liste):
+    e4 = " " * 4
+    knoepfe = []
+    for e in liste:
+        link = forms_link(e)
+        if not link:
+            continue
+        tag = datum(e.get("Startdatum")) or datum(e.get("Enddatum"))
+        wann = f"{tag.day}. {MONATE[tag.month - 1]} {tag.year}" if tag else ""
+        knoepfe.append(
+            f'\n{e4}<a class="umfrage" data-id="{e["ID"]}" href="{esc(link)}">'
+            f'<b>{esc(e.get("Title"))}</b><span>{esc(wann)}</span></a>')
+    if not knoepfe:
+        return f'\n{e4}<p class="keine">Gerade läuft keine Umfrage. Danke für Dein Interesse!</p>\n'
+    return "".join(knoepfe) + "\n"
+
+
 def einsetzen(seite, name, inhalt):
     muster = re.compile(rf"(<!-- AUTO:{name} START[^>]*-->).*?(\s*<!-- AUTO:{name} ENDE -->)", re.S)
     if not muster.search(seite):
-        sys.exit(f"Markierung AUTO:{name} fehlt in index.html")
+        sys.exit(f"Markierung AUTO:{name} fehlt")
     return muster.sub(lambda m: m.group(1) + inhalt.rstrip("\n") + m.group(2), seite, count=1)
 
 
@@ -295,7 +348,8 @@ def main():
 
     quelle = Beispiel(arg.beispiel) if arg.beispiel else SharePoint()
     heute = dt.date.fromisoformat(arg.heute) if arg.heute else dt.datetime.now(BERLIN).date()
-    neu, fertig = auswahl(list(quelle.eintraege()), heute)
+    alle = list(quelle.eintraege())
+    neu, fertig = auswahl(alle, heute)
 
     vorher = set(BILDER.glob("*.jpg")) if BILDER.exists() else set()
     seite = SEITE.read_text(encoding="utf-8")
@@ -303,11 +357,16 @@ def main():
     seite = einsetzen(seite, "PROJEKTE", projekte_html(quelle, fertig))
     SEITE.write_text(seite, encoding="utf-8")
 
+    offen = umfragen(alle, heute)
+    meinung = einsetzen(MEINUNG.read_text(encoding="utf-8"), "MEINUNG", umfragen_html(offen))
+    MEINUNG.write_text(meinung, encoding="utf-8")
+
     genutzt = set(re.findall(r'img/auto/([^"]+\.jpg)', seite))
     for datei in vorher:
         if datei.name not in genutzt:
             datei.unlink()
-    print(f"{len(neu)} Neuigkeiten, {len(fertig)} abgeschlossene Projekte eingetragen.")
+    print(f"{len(neu)} Neuigkeiten, {len(fertig)} abgeschlossene Projekte, {len(offen)} offene Umfragen eingetragen."
+          + ("" if FORMS_VORLAGE else " (Forms-Link noch nicht hinterlegt)"))
 
 
 if __name__ == "__main__":

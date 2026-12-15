@@ -2,6 +2,7 @@
 # Die Freigabe passiert in SharePoint:
 #   - Neuigkeiten: Spalte "Webseite: freigegeben" = Ja
 #   - Unsere letzten Projekte: Projektstatus "Abgeschlossen" und Veröffentlichung "Öffentlich"
+#   - Umfrage-Seite /meinung: "Rückmeldung einholen" = Ja
 name: Neuigkeiten aus SharePoint
 
 on:
@@ -38,11 +39,12 @@ jobs:
           TENANT_ID: ${{ secrets.SP_TENANT_ID }}
           CLIENT_ID: ${{ secrets.SP_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.SP_CLIENT_SECRET }}
+          FORMS_VORLAGE: ${{ vars.FORMS_VORLAGE }}
 
       - name: Veröffentlichen
         id: veroeffentlichen
         run: |
-          git add -A index.html img/auto
+          git add -A index.html img/auto meinung
           if git diff --cached --quiet; then
             echo "Keine Änderungen."
             echo "geaendert=nein" >> "$GITHUB_OUTPUT"
