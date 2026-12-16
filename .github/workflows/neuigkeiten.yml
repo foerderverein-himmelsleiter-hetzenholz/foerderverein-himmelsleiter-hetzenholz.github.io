@@ -8,9 +8,10 @@ name: Neuigkeiten aus SharePoint
 
 on:
   schedule:
-    - cron: "*/10 5-21 * * *"   # alle 10 Minuten zwischen etwa 6 und 23 Uhr (Helferlisten sollen zeitnah stimmen)
+    - cron: "41 * * * *"   # Reserve, stündlich. Den Takt geben die Power-Automate-Flows vor:
+                          #   sofort nach Helfer-Eintragung bzw. Änderung in der Projektübersicht und alle 30 Minuten
   workflow_dispatch:           # Knopf "Run workflow" unter Actions
-  repository_dispatch:         # Auslöser aus Power Automate (optional)
+  repository_dispatch:         # Auslöser aus Power Automate (Helfer-Flow, Projektübersicht, alle 30 Minuten)
     types: [sharepoint]
 
 permissions:
