@@ -45,7 +45,7 @@ jobs:
       - name: Veröffentlichen
         id: veroeffentlichen
         run: |
-          git add -A index.html img/auto meinung helfen
+          git add -A index.html img meinung helfen
           if git diff --cached --quiet; then
             echo "Keine Änderungen."
             echo "geaendert=nein" >> "$GITHUB_OUTPUT"
