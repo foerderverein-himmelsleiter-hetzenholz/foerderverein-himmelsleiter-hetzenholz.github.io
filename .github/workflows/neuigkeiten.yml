@@ -3,11 +3,12 @@
 #   - Neuigkeiten: Spalte "Webseite: freigegeben" = Ja
 #   - Unsere letzten Projekte: Projektstatus "Abgeschlossen" und Veröffentlichung "Öffentlich"
 #   - Umfrage-Seite /meinung: "Rückmeldung einholen" = Ja
+#   - Helfer-Seite /helfen: "Helferliste veröffentlichen" = Ja, Bedarfe aus der Liste "Helferbedarf"
 name: Neuigkeiten aus SharePoint
 
 on:
   schedule:
-    - cron: "23 5-20 * * *"   # stündlich zwischen etwa 6 und 22 Uhr
+    - cron: "*/10 5-21 * * *"   # alle 10 Minuten zwischen etwa 6 und 23 Uhr (Helferlisten sollen zeitnah stimmen)
   workflow_dispatch:           # Knopf "Run workflow" unter Actions
   repository_dispatch:         # Auslöser aus Power Automate (optional)
     types: [sharepoint]
@@ -44,7 +45,7 @@ jobs:
       - name: Veröffentlichen
         id: veroeffentlichen
         run: |
-          git add -A index.html img/auto meinung
+          git add -A index.html img/auto meinung helfen
           if git diff --cached --quiet; then
             echo "Keine Änderungen."
             echo "geaendert=nein" >> "$GITHUB_OUTPUT"

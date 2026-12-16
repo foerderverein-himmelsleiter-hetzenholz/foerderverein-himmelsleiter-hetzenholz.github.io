@@ -7,6 +7,10 @@ Quelle ist die Liste "Projektübersicht" auf der SharePoint-Website "Projekte":
                           und "anzeigen bis" ist nicht vorbei.
   - Unsere letzten Projekte: Projektstatus "Abgeschlossen" und Veröffentlichung "Öffentlich"
                           (die neuesten 5).
+  - Seite /helfen:        Helferbedarf (Schichten, Zielzahlen, Spenden) aller Projekte mit
+                          "Helferliste veröffentlichen" = Ja. Öffentlich erscheinen nur Zahlen,
+                          der selbst gewählte Alias und bei Spenden die Bemerkung – nie Namen
+                          oder Kontaktdaten (diese Spalten werden gar nicht erst abgerufen).
   - Seite /meinung:       "Rückmeldung einholen" ist Ja, das Startdatum ist erreicht und
                           "Rückmeldung möglich bis" (leer = Enddatum + 4 Wochen) ist nicht vorbei.
                           Jedes Projekt bekommt einen Knopf zum vorausgefüllten Forms-Formular.
@@ -41,7 +45,14 @@ MAX_NEUIGKEITEN = 6
 MAX_PROJEKTE = 5
 ARTEN = ("Ankündigung", "Helfer gesucht", "Zwischeninfo")
 FELDER = ("Title,WebseiteTitel,Projektstatus,Veroeffentlichung,Webseite,WebseiteFreigegeben,WebseiteBis,Webtext,Webtermine,"
-          "Webplakat,Enddatum,Projektergebnis,Kurzbeschreibung,Startdatum,Rueckmeldung,RueckmeldungBis")
+          "Webplakat,Enddatum,Projektergebnis,Kurzbeschreibung,Startdatum,Rueckmeldung,RueckmeldungBis,HelferlisteAktiv")
+LIST_BEDARF = "7caf3f12-6671-4346-83cd-d21e3156dd0a"   # Helferbedarf
+LIST_EINTRAG = "d8cdb4df-e455-44d5-9392-899ffbc7f3fc"  # Helfereintragungen
+FELDER_BEDARF = "Title,ProjektLookupId,Art,Benoetigt,Beginn,Ende,Hinweis"
+FELDER_EINTRAG = "Alias,Status,BedarfLookupId,Anzahl,Bemerkung"  # bewusst ohne Name und Kontakt
+HELFEN_VORLAGE = os.environ.get("HELFEN_VORLAGE") or (
+    "https://forms.cloud.microsoft/Pages/ResponsePage.aspx?id=CBlcSq2NXk-D36NnxmcDqjjvXQ2fmlNEv_NHnY39w1BURFMxRjcxNVpRT0lVM01aSTlMMzlYNEFXQi4u"
+    "&r988e48b176754945b46492fa79e3caaf=BEDARF")
 
 # Vorausgefüllter Link des Forms-Formulars "Eure Meinung zählt". In Forms bei der Frage
 # "Projekt" den Text PROJEKT eintragen, den vorausgefüllten Link erzeugen und hier einsetzen.
@@ -55,6 +66,7 @@ RUECKMELDUNG_TAGE = 28
 WURZEL = Path(__file__).resolve().parent.parent
 SEITE = WURZEL / "index.html"
 MEINUNG = WURZEL / "meinung" / "index.html"
+HELFEN = WURZEL / "helfen" / "index.html"
 BILDER = WURZEL / "img" / "auto"
 BERLIN = ZoneInfo("Europe/Berlin")
 
@@ -99,8 +111,11 @@ class SharePoint:
         return _anfrage(url, self.token, roh=roh)
 
     def eintraege(self):
-        url = (f"/sites/{self.site}/lists/{LIST_ID}/items"
-               f"?$top=200&$expand=fields($select={FELDER})")
+        return self.liste(LIST_ID, FELDER)
+
+    def liste(self, liste, felder):
+        url = (f"/sites/{self.site}/lists/{liste}/items"
+               f"?$top=200&$expand=fields($select={felder})")
         while url:
             antwort = self.graph(url)
             for e in antwort["value"]:
@@ -134,7 +149,12 @@ class Beispiel:
         self.daten = json.loads(Path(datei).read_text(encoding="utf-8"))
 
     def eintraege(self):
-        return iter(self.daten)
+        return iter(self.daten if isinstance(self.daten, list) else self.daten["projekte"])
+
+    def liste(self, liste, felder):
+        if isinstance(self.daten, list):
+            return iter([])
+        return iter(self.daten["bedarf"] if liste == LIST_BEDARF else self.daten["eintragungen"])
 
     def bild(self, wert):
         return (WURZEL / wert).read_bytes()
@@ -335,6 +355,115 @@ def umfragen_html(liste):
     return "".join(knoepfe) + "\n"
 
 
+# ---------- Helfen & Spenden ----------
+
+WOCHENTAGE = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+
+
+def zeitpunkt(wert):
+    if not wert:
+        return None
+    return dt.datetime.fromisoformat(wert.replace("Z", "+00:00")).astimezone(BERLIN)
+
+
+def zeitraum(b):
+    an, ab = zeitpunkt(b.get("Beginn")), zeitpunkt(b.get("Ende"))
+    if not an:
+        return ""
+    text = f"{WOCHENTAGE[an.weekday()]}, {an.day}. {MONATE[an.month - 1]}"
+    if an.hour or an.minute:
+        text += f" · {an:%H:%M}"
+        if ab and ab.date() == an.date():
+            text += f"–{ab:%H:%M}"
+        text += " Uhr"
+    return text
+
+
+def helferlisten(projekte, bedarfe, eintragungen, jetzt):
+    """Projekte mit veröffentlichter Helferliste und ihren noch offenen Bedarfen."""
+    aktiv = {e["ID"]: e for e in projekte if e.get("HelferlisteAktiv") is True
+             and (e.get("Projektstatus") or "") not in ("Abgeschlossen", "Archiviert")}
+    zusagen = {}
+    for z in eintragungen:
+        if z.get("Status", "Bestätigt") in ("Bestätigt", None) and z.get("BedarfLookupId"):
+            zusagen.setdefault(int(z["BedarfLookupId"]), []).append(z)
+    listen = {}
+    for b in bedarfe:
+        pid = int(b.get("ProjektLookupId") or 0)
+        if pid not in aktiv:
+            continue
+        ende = zeitpunkt(b.get("Ende")) or zeitpunkt(b.get("Beginn"))
+        if ende and ende < jetzt:
+            continue
+        b["zusagen"] = zusagen.get(b["ID"], [])
+        listen.setdefault(pid, []).append(b)
+    ergebnis = []
+    for pid, liste in listen.items():
+        liste.sort(key=lambda b: (b.get("Beginn") or "9999", b.get("Title") or ""))
+        ergebnis.append((aktiv[pid], liste))
+    ergebnis.sort(key=lambda p: (p[0].get("Startdatum") or "9999", p[0]["ID"]))
+    return ergebnis
+
+
+def helfen_link(projekt, b):
+    teile = HELFEN_VORLAGE.split("BEDARF")
+    if len(teile) != 2:
+        return None
+    wann = zeitraum(b)
+    text = f"#{b['ID']} · {projekt.get('Title') or ''} · {b.get('Title') or ''}" + (f" · {wann}" if wann else "")
+    return teile[0] + urllib.parse.quote(text) + teile[1]
+
+
+def bedarf_html(projekt, b, e):
+    art = b.get("Art") or "Schicht"
+    ziel = int(b.get("Benoetigt") or 0)
+    belegt = sum(int(z.get("Anzahl") or 1) for z in b["zusagen"]) if art != "Schicht" else len(b["zusagen"])
+    voll = art == "Schicht" and ziel and belegt >= ziel
+    namen = []
+    for z in b["zusagen"]:
+        n = (z.get("Alias") or "").strip() or "vergeben"
+        if art != "Schicht" and (z.get("Bemerkung") or "").strip():
+            n += f" ({z['Bemerkung'].strip()[:60]})"
+        namen.append(f'<li>{esc(n)}</li>')
+    if art == "Freie Spende" or not ziel:
+        stand = f"{belegt} Zusage{'n' if belegt != 1 else ''}" if belegt else "Noch keine Zusagen"
+        balken = ""
+    else:
+        prozent = min(100, round(100 * belegt / ziel))
+        stand = (f"{belegt} von {ziel} " + ("Plätzen belegt" if art == "Schicht" else "zugesagt")
+                 + (" – Ziel erreicht, danke!" if belegt >= ziel and art != "Schicht" else ""))
+        balken = f'<div class="balken" aria-hidden="true"><span style="width:{prozent}%"></span></div>'
+    knopf = {"Schicht": "Ich übernehme die Schicht", "Anzahl": "Ich bringe etwas mit",
+             "Freie Spende": "Ich bringe etwas mit"}.get(art, "Ich mache mit")
+    if voll:
+        knopf = "Voll – auf die Warteliste"
+    link = helfen_link(projekt, b)
+    wann = zeitraum(b)
+    return (f'\n{e}<article class="bedarf{" voll" if voll else ""}">'
+            f'\n{e}  <div class="kopf"><h3>{esc(b.get("Title"))}</h3>'
+            + (f'<p class="wann">{esc(wann)}</p>' if wann else "") + '</div>'
+            + (f'\n{e}  <p class="hinweis">{esc(b.get("Hinweis"))}</p>' if b.get("Hinweis") else "")
+            + f'\n{e}  {balken}<p class="stand">{esc(stand)}</p>'
+            + (f'\n{e}  <ul class="namen">{"".join(namen)}</ul>' if namen else "")
+            + (f'\n{e}  <a class="mitmachen" href="{esc(link)}">{esc(knopf)}</a>' if link else "")
+            + f'\n{e}</article>')
+
+
+def helfen_html(listen):
+    e4 = " " * 4
+    if not listen:
+        return f'\n{e4}<p class="keine">Gerade suchen wir keine Helfer. Danke für Dein Interesse!</p>\n'
+    teile = []
+    for projekt, liste in listen:
+        tag = datum(projekt.get("Startdatum"))
+        wann = f"{tag.day}. {MONATE[tag.month - 1]} {tag.year}" if tag else ""
+        karten = "".join(bedarf_html(projekt, b, e4 + "    ") for b in liste)
+        teile.append(f'\n{e4}<section class="projekt" data-id="{projekt["ID"]}">'
+                     f'\n{e4}  <h2>{esc(titel(projekt))}</h2>' + (f'<p class="datum">{esc(wann)}</p>' if wann else "")
+                     + f'\n{e4}  <div class="bedarfe">{karten}\n{e4}  </div>\n{e4}</section>')
+    return "".join(teile) + "\n"
+
+
 def einsetzen(seite, name, inhalt):
     muster = re.compile(rf"(<!-- AUTO:{name} START[^>]*-->).*?(\s*<!-- AUTO:{name} ENDE -->)", re.S)
     if not muster.search(seite):
@@ -363,11 +492,17 @@ def main():
     meinung = einsetzen(MEINUNG.read_text(encoding="utf-8"), "MEINUNG", umfragen_html(offen))
     MEINUNG.write_text(meinung, encoding="utf-8")
 
+    jetzt = (dt.datetime.combine(heute, dt.time(0), BERLIN) if arg.heute else dt.datetime.now(BERLIN))
+    listen = helferlisten(alle, list(quelle.liste(LIST_BEDARF, FELDER_BEDARF)),
+                          list(quelle.liste(LIST_EINTRAG, FELDER_EINTRAG)), jetzt)
+    helfen = einsetzen(HELFEN.read_text(encoding="utf-8"), "HELFEN", helfen_html(listen))
+    HELFEN.write_text(helfen, encoding="utf-8")
+
     genutzt = set(re.findall(r'img/auto/([^"]+\.jpg)', seite))
     for datei in vorher:
         if datei.name not in genutzt:
             datei.unlink()
-    print(f"{len(neu)} Neuigkeiten, {len(fertig)} abgeschlossene Projekte, {len(offen)} offene Umfragen eingetragen."
+    print(f"{len(neu)} Neuigkeiten, {len(fertig)} abgeschlossene Projekte, {len(offen)} offene Umfragen, {len(listen)} Helferlisten eingetragen."
           + ("" if FORMS_VORLAGE else " (Forms-Link noch nicht hinterlegt)"))
 
 

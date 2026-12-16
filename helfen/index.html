@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Helfen & Spenden – Förderverein Himmelsleiter Hetzenholz</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Schichten übernehmen, Kuchen spenden, mit anpacken: Hier trägst Du Dich für unsere Aktionen ein.">
+<meta property="og:title" content="Helfen & Spenden – mach mit!">
+<meta property="og:description" content="Schichten übernehmen, Kuchen spenden, mit anpacken – trag Dich in einer Minute ein.">
+<meta property="og:image" content="https://www.foerderverein-himmelsleiter.de/img/vorschau.png">
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  /* Eigenständige Seite für QR-Code und WhatsApp-Link. Der Inhalt kommt automatisch aus SharePoint. */
+  body { background: var(--sand-hell); }
+  .helfen { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  .kopf-seite { text-align: center; }
+  .kopf-seite img { width: 7rem; height: auto; }
+  .kopf-seite h1 { margin: .5rem 0 .25rem; font-size: clamp(2.1rem, 8vw, 2.8rem); line-height: 1.05; color: var(--marine); }
+  .kopf-seite p { margin: .4rem auto 0; max-width: 36rem; font-size: 1.1rem; color: var(--marine); }
+  .projekt { margin: 2rem 0 0; }
+  .projekt h2 { margin: 0; font-size: 1.6rem; color: var(--marine); }
+  .projekt .datum { margin: .1rem 0 0; color: var(--grau); }
+  .bedarfe { display: grid; gap: .9rem; margin-top: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr)); }
+  .bedarf { display: flex; flex-direction: column; gap: .45rem; padding: 1.1rem 1.15rem; border-radius: var(--rund);
+            background: var(--weiss); border: 1px solid var(--sand); }
+  .bedarf h3 { margin: 0; font-size: 1.25rem; color: var(--marine); }
+  .bedarf .wann { margin: .1rem 0 0; font-weight: 700; color: var(--marine); }
+  .bedarf .hinweis { margin: 0; color: var(--grau); font-size: .95rem; }
+  .balken { height: .55rem; border-radius: 99px; background: var(--sand-hell); overflow: hidden; }
+  .balken span { display: block; height: 100%; background: var(--stern); }
+  .bedarf .stand { margin: 0; font-size: .95rem; color: var(--marine); }
+  .namen { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0; padding: 0; list-style: none; }
+  .namen li { padding: .1rem .6rem; border-radius: 99px; background: var(--sand-hell); font-size: .85rem; color: var(--marine); }
+  .mitmachen { margin-top: auto; display: block; padding: .7rem 1rem; border-radius: var(--rund); background: var(--marine);
+               color: var(--weiss); font-weight: 700; text-align: center; text-decoration: none; }
+  .mitmachen:hover, .mitmachen:focus-visible { background: var(--marine-tief); }
+  .voll .mitmachen { background: var(--weiss); color: var(--marine); border: 2px solid var(--marine); }
+  .voll .balken span { background: var(--grau); }
+  .keine, .beendet { padding: 1.1rem 1.25rem; border-radius: var(--rund); background: var(--weiss);
+                     border: 1px solid var(--sand); text-align: center; color: var(--marine); }
+  .beendet { margin-top: 1.5rem; background: var(--stern); }
+  .klein { margin-top: 2.5rem; text-align: center; font-size: .9rem; color: var(--grau); }
+  .klein a { color: var(--grau); }
+</style>
+</head>
+<body>
+<main class="helfen">
+  <div class="kopf-seite">
+    <img src="../img/logo.png" alt="Förderverein Himmelsleiter Hetzenholz e.V.">
+    <h1>Helfen &amp; Spenden</h1>
+    <p>Jede Schicht und jeder Kuchen hilft den Kita-Kindern. Such Dir etwas aus – das Eintragen dauert eine Minute.</p>
+  </div>
+
+  <p class="beendet" id="beendet" hidden>Diese Helferliste ist gerade nicht aktiv. Hier siehst Du alle anderen Aktionen.</p>
+
+  <div id="listen">
+    <!-- AUTO:HELFEN START (wird automatisch aus SharePoint gefüllt, bitte nicht von Hand ändern) -->
+    <p class="keine">Gerade suchen wir keine Helfer. Danke für Dein Interesse!</p>
+    <!-- AUTO:HELFEN ENDE -->
+  </div>
+
+  <p class="klein">Öffentlich siehst Du nur den Alias, den jemand selbst gewählt hat. Name und Kontakt sehen nur Vorstand und Projektleitung.<br>
+    Die Eintragung läuft über Microsoft Forms. Der Stand aktualisiert sich nach wenigen Minuten.<br>
+    Förderverein Himmelsleiter Hetzenholz e.V. · <a href="../">Startseite</a> · <a href="../impressum.html">Impressum</a> · <a href="../datenschutz.html#helfen">Datenschutz</a></p>
+</main>
+<script>
+  // ?p=7 zeigt nur die Helferliste von Projekt 7 (für WhatsApp-Links).
+  (function () {
+    var p = new URLSearchParams(location.search).get("p");
+    if (!p) return;
+    var teile = Array.prototype.slice.call(document.querySelectorAll("section.projekt"));
+    var treffer = teile.filter(function (s) { return s.getAttribute("data-id") === p; });
+    if (!treffer.length) { document.getElementById("beendet").hidden = false; return; }
+    teile.forEach(function (s) { if (s.getAttribute("data-id") !== p) s.hidden = true; });
+  })();
+</script>
+</body>
+</html>
