@@ -46,16 +46,26 @@ jobs:
       - name: Veröffentlichen
         id: veroeffentlichen
         run: |
-          git add -A index.html img meinung helfen
-          if git diff --cached --quiet; then
-            echo "Keine Änderungen."
-            echo "geaendert=nein" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git -c user.name="Neuigkeiten aus SharePoint" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -m "Neuigkeiten aus SharePoint aktualisiert"
-          git push
-          echo "geaendert=ja" >> "$GITHUB_OUTPUT"
+          # Mehrere Auslöser kurz hintereinander: immer auf den neuesten Stand setzen und notfalls erneut versuchen
+          for versuch in 1 2 3; do
+            git fetch -q origin "${GITHUB_REF_NAME}"
+            git reset -q --mixed "origin/${GITHUB_REF_NAME}"
+            git add -A index.html img meinung helfen
+            if git diff --cached --quiet; then
+              echo "Keine Änderungen."
+              echo "geaendert=nein" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git -c user.name="Neuigkeiten aus SharePoint" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Neuigkeiten aus SharePoint aktualisiert"
+            if git push -q origin "HEAD:${GITHUB_REF_NAME}"; then
+              echo "geaendert=ja" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Push abgelehnt, neuer Versuch ($versuch) …"
+            sleep $((versuch * 5))
+          done
+          exit 1
 
       - name: Webseite neu bauen
         if: steps.veroeffentlichen.outputs.geaendert == 'ja'
